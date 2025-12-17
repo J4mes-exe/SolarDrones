@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar Panel Cleaning - 3D Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a231c;
+            overflow: hidden;
+        }
+
+        nav {
+            background-color: #66c18e;
+            padding: 5px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 1000;
+        }
+
+        .nav-content {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+        }
+
+        .nav-title {
+            text-align: center;
+            color: white;
+            font-size: 40px;
+            font-weight: 600;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            justify-content: flex-end; 
+        }
+
+        .nav-content h1 {
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .nav-home {
+            color: #66c18e;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 500;
+            transition: color 0.3s;
+            padding: 8px 16px;
+            border-radius: 6px;
+            background: rgba(102, 193, 142, 0.1);
+        }
+
+        .nav-home:hover {
+            color: #7dd4a3;
+            background: rgba(102, 193, 142, 0.2);
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: calc(100vh - 69px);
+            position: relative;
+        }
+
+        #info-panel {
+            position: absolute;
+            top: 150px;
+            left: 20px;
+            background: rgba(26, 35, 28, 0.95);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            min-width: 280px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        #info-panel h2 {
+            color: #66c18e;
+            margin-bottom: 15px;
+            font-size: 18px;
+            border-bottom: 2px solid #66c18e;
+            padding-bottom: 8px;
+        }
+
+        #fleet-panel {
+            position: absolute;
+            top: 420px;
+            left: 20px;
+            background: rgba(26, 35, 28, 0.95);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            min-width: 280px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        #fleet-panel h2 {
+            color: #66c18e;
+            margin-bottom: 8px;
+            font-size: 18px;
+            border-bottom: 2px solid #66c18e;
+            padding-bottom: 8px;
+        }
+
+        .fleet-btn {
+            display: block;
+            width: 100%;
+            background: rgba(102, 193, 142, 0.2);
+            color: white;
+            border: 1px solid rgba(102, 193, 142, 0.3);
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+
+        .fleet-btn:hover:not(:disabled) {
+            background: rgba(102, 193, 142, 0.3);
+            border-color: #66c18e;
+        }
+
+        .fleet-btn.active {
+            background: #66c18e;
+            border-color: #66c18e;
+        }
+
+        .fleet-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .fleet-info {
+            border-top: 1px solid rgba(102, 193, 142, 0.3);
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+
+        #info-panel h3 {
+            color: #66c18e;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+
+        .stat-label {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .stat-value {
+            color: #66c18e;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #66c18e 0%, #45825d 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        #controls-panel {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(26, 35, 28, 0.95);
+            padding: 20px 30px;
+            border-radius: 15px;
+            display: flex;
+            gap: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, #66c18e 0%, #45825d 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 193, 142, 0.4);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .control-btn.active {
+            background: linear-gradient(135deg, #45825d 0%, #356647 100%);
+        }
+
+        #view-panel {
+            position: absolute;
+            top: 160px;
+            right: 20px;
+            background: rgba(26, 35, 28, 0.95);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        #view-panel h3 {
+            color: #66c18e;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .view-btn {
+            display: block;
+            width: 100%;
+            background: rgba(102, 193, 142, 0.2);
+            color: white;
+            border: 1px solid rgba(102, 193, 142, 0.3);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+
+        .view-btn:hover {
+            background: rgba(102, 193, 142, 0.3);
+            border-color: #66c18e;
+        }
+
+        .view-btn.active {
+            background: #66c18e;
+            border-color: #66c18e;
+        }
+
+        #weather-panel {
+            position: absolute;
+            top: 150px;
+            right: 20px;
+            background: rgba(26, 35, 28, 0.95);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            margin-top: 270px;
+        }
+
+        #weather-panel h3 {
+            color: #66c18e;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .weather-btn {
+            display: block;
+            width: 100%;
+            background: rgba(102, 193, 142, 0.2);
+            color: white;
+            border: 1px solid rgba(102, 193, 142, 0.3);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+
+        .weather-btn:hover {
+            background: rgba(102, 193, 142, 0.3);
+            border-color: #66c18e;
+        }
+
+        .weather-btn.active {
+            background: #66c18e;
+            border-color: #66c18e;
+        }
+
+        #weather-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(26, 35, 28, 0.98);
+            color: white;
+            padding: 25px 35px;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+            font-size: 16px;
+            max-width: 500px;
+            text-align: center;
+            border: 2px solid #66c18e;
+            display: none;
+            z-index: 1000;
+        }
+
+        .compare-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 13px;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .compare-value {
+            color: #66c18e;
+            font-weight: 600;
+            margin-left: 15px;
+        }
+
+        .compare-value.dynamic {
+            transition: all 0.3s ease;
+        }
+
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #66c18e 0%, #45825d 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: white;
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: 500;
+        }
+        
+        .logo {
+            width: 60px;
+            height: 60px;
+        }
+
+        .logo2 {
+            width: 180px;
+            height: 60px;
+        }
+
+        /* Video Overlay Styles */
+        #video-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        #video-overlay.active {
+            display: flex;
+        }
+
+        .video-container {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.8);
+        }
+
+        #demo-video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            max-height: 90vh;
+        }
+
+        #close-video-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(102, 193, 142, 0.9);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10001;
+            line-height: 1;
+        }
+
+        #close-video-btn:hover {
+            background: #66c18e;
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 768px) {
+            #info-panel, #view-panel, #weather-panel {
+                position: relative;
+                width: calc(100% - 40px);
+                margin: 20px;
+            }
+
+            #controls-panel {
+                width: calc(100% - 40px);
+                bottom: 20px;
+            }
+
+            .control-btn {
+                flex: 1;
+                min-width: 100px;
+            }
+
+            .video-container {
+                max-width: 95%;
+                max-height: 95%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <div class="loading-text">Loading Simulation...</div>
+    </div>
+
+    <nav>
+        <div class="nav-content">
+            <div></div> <!-- Empty left column -->
+            <h1 class="nav-title">Solar Panel Cleaning Simulation</h1>
+            <div class="nav-right">
+                <img class="logo" src="edutech.png" alt="My Image">
+                <img class="logo2" src="SeltonLogo.png" alt="My Image">
+            </div>
+        </div>
+    </nav>
+
+    <div id="canvas-container"></div>
+
+    <div id="info-panel">
+        <h2>Cleaning Progress</h2>
+        <div class="stat-item">
+            <span class="stat-label">Status:</span>
+            <span class="stat-value" id="status">Ready</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Panels Cleaned:</span>
+            <span class="stat-value" id="panels-cleaned">0 / 20</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Time Elapsed:</span>
+            <span class="stat-value" id="time-elapsed">0s</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Est. Time Left:</span>
+            <span class="stat-value" id="time-etc">--</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Progress: </span>
+            <span class="stat-value" id="efficiency">0%</span>
+        </div>
+        
+        <h3>Fleet Resources</h3>
+        <div class="stat-item">
+            <span class="stat-label">Avg Battery:</span>
+            <span class="stat-value" id="avg-battery">100%</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Avg Water:</span>
+            <span class="stat-value" id="avg-water">30L</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        
+        <h3>Smart vs Manual</h3>
+        <div class="compare-item">
+            <span>Time Saved:</span>
+            <span class="compare-value">65%</span>
+        </div>
+        <div class="compare-item">
+            <span>Water Used:</span>
+            <span class="compare-value">-70%</span>
+        </div>
+        <div class="compare-item">
+            <span>Labor Cost:</span>
+            <span class="compare-value">-45%</span>
+        </div>
+        <div class="compare-item">
+            <span>Safety Risk:</span>
+            <span class="compare-value">-80%</span>
+        </div>
+    
+        <h2>Drone Fleet</h2>
+        <button class="fleet-btn active" data-drones="1">1 Drone</button>
+        <button class="fleet-btn" data-drones="2">2 Drones</button>
+        <button class="fleet-btn" data-drones="3">3 Drones</button>
+        <div class="fleet-info">
+            <div class="stat-item" style="margin-top: 15px;">
+                <span class="stat-label">Active Fleet:</span>
+                <span class="stat-value" id="active-fleet">1 Drone</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-panel">
+        <h3>Camera Views</h3>
+        <button class="view-btn active" data-view="default">Overview</button>
+        <button class="view-btn" data-view="top">Top View</button>
+        <button class="view-btn" data-view="side">Side View</button>
+        <button class="view-btn" data-view="closeup">Close-up</button>
+
+        <h3>Weather Conditions</h3>
+        <button class="weather-btn active" data-weather="clear">☀️ Clear</button>
+        <button class="weather-btn" data-weather="dusty">🌪️ Dusty</button>
+        <button class="weather-btn" data-weather="rainy">🌧️ Rainy</button>
+        <button class="weather-btn" data-weather="postrain">☁️ Post-Rain</button>
+        <button class="weather-btn" data-weather="overcast">🌥️ Overcast</button>
+    </div>
+
+    <div id="weather-message"></div>
+    
+    <div id="controls-panel">
+        <button class="control-btn" id="start-btn">Start Cleaning</button>
+        <button class="control-btn" id="pause-btn" disabled>Pause</button>
+        <button class="control-btn" id="reset-btn">Reset</button>
+        <button class="control-btn" id="compare-btn">Before/After</button>
+        <button class="control-btn" id="video-btn">Watch Demo</button>
+    </div>
+
+    <!-- Video Overlay -->
+    <div id="video-overlay">
+        <div class="video-container">
+            <button id="close-video-btn">&times;</button>
+            <video id="demo-video" controls>
+                <source src="demo-video.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="simulation.js"></script>
+    <script>
+        // Video overlay functionality
+        const videoBtn = document.getElementById('video-btn');
+        const videoOverlay = document.getElementById('video-overlay');
+        const closeVideoBtn = document.getElementById('close-video-btn');
+        const demoVideo = document.getElementById('demo-video');
+
+        // Open video overlay
+        videoBtn.addEventListener('click', () => {
+            videoOverlay.classList.add('active');
+            demoVideo.play();
+        });
+
+        // Close video overlay
+        closeVideoBtn.addEventListener('click', () => {
+            videoOverlay.classList.remove('active');
+            demoVideo.pause();
+            demoVideo.currentTime = 0; // Reset video to beginning
+        });
+
+        // Close on overlay click (outside video)
+        videoOverlay.addEventListener('click', (e) => {
+            if (e.target === videoOverlay) {
+                videoOverlay.classList.remove('active');
+                demoVideo.pause();
+                demoVideo.currentTime = 0;
+            }
+        });
+
+        // Close on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && videoOverlay.classList.contains('active')) {
+                videoOverlay.classList.remove('active');
+                demoVideo.pause();
+                demoVideo.currentTime = 0;
+            }
+        });
+    </script>
+</body>
+</html>
